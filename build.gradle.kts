@@ -6,11 +6,15 @@ plugins {
 group = properties["maven_group"] as String
 version = properties["plugin_version"] as String
 val mc = properties["mc"] as String
+val zenithVersion = properties["zenith_version"] as String
+val zenithApi = "com.zenith:ZenithProxy:$zenithVersion+$mc"
 val pluginId = properties["plugin_id"] as String
+val zenithRuntimeJar = providers.gradleProperty("zenithRuntimeJar")
 
-java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 
 zenithProxyPlugin {
+    javaReleaseVersion.set(JavaLanguageVersion.of(25))
     templateProperties = mapOf(
         "version" to project.version,
         "plugin_id" to pluginId,
@@ -20,6 +24,7 @@ zenithProxyPlugin {
 }
 
 repositories {
+    mavenCentral()
     maven("https://maven.2b2t.vc/releases") {
         description = "ZenithProxy Releases"
     }
@@ -29,15 +34,26 @@ repositories {
 }
 
 dependencies {
-    zenithProxy("com.zenith:ZenithProxy:$mc-SNAPSHOT")
+    if (zenithRuntimeJar.isPresent) {
+        zenithProxy(files(zenithRuntimeJar.get()))
+    } else {
+        zenithProxy(zenithApi)
+    }
 
     compileOnly("org.graalvm.sdk:nativeimage:25.2.4")
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     /** to include dependencies into your plugin jar **/
 //    shade("com.github.ben-manes.caffeine:caffeine:3.2.0")
 }
 
 tasks {
+    test {
+        useJUnitPlatform()
+        workingDir(layout.buildDirectory)
+    }
     shadowJar {
         /**
          * relocate shaded dependencies to avoid conflicts with other plugins

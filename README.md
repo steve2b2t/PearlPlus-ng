@@ -3,10 +3,10 @@
 PearlPlus automatically detects new stasis pearls and registers them with its own pearl loader. Pearl throwers can then load these pearls through chat whispers.
 The config is saved to `plugins/config/pearlplus.json`
 
-In Zenith run `plugins download https://github.com/steve2b2t/PearlPlus-ng/releases/download/2.2.1/PearlPlus-2.2.1.jar` or download the [latest build](https://github.com/steve2b2t/PearlPlus-ng/releases/latest) and place the jar file in your proxy's plugin folder.
+PearlPlus 2.2.2 targets ZenithProxy `3.8.2+java.26.3.0` and Java 25. Use `build/libs/PearlPlus-2.2.2.jar` from the build below. The older [upstream releases](https://github.com/steve2b2t/PearlPlus-ng/releases) are for earlier ZenithProxy versions.
 
 This plugin **WILL NOT WORK** unless a correct `chatschema` is set in Zenith. Most vanilla servers like 2b2t and Constantiam don't require you to set one but other servers with custom whisper builders for example 9b9t will need one. Please check the wiki [here](https://wiki.2b2t.vc/Commands/#chatschema).
-You might also need to set the whisper command for the server you're playing on using `extraChat whisperCommand <command>` to allow the bot to whisper back.
+Set the outgoing alias with `extraChat whisperCommand <command>` if the server uses a different command. The default is `msg`; an optional leading slash is accepted for PearlPlus replies. Zenith chooses the signed or unsigned command packet using its chat-signing settings and the server's command tree.
 
 If you're chat banned/muted you can load pearls in your client using [PearlPlusMod](https://github.com/duccss/PearlPlusMod) and [PearlPlusWebAPI](https://github.com/duccss/PearlPlusWebAPI) which bypass's chat.
 
@@ -133,6 +133,10 @@ These settings will stop your pearl bot walking off and prevent it breaking/plac
 
 ### Building The Plugin
 
-Clone [https://github.com/steve2b2t/PearlPlus-ng](https://github.com/steve2b2t/PearlPlus-ng) or download the zip.
-Run `chmod +x gradlew`
- then `./gradlew build`
+Run `./gradlew clean build` with Java 25. To compile and run the same tests against a local ZenithProxy release JAR, use:
+
+```bash
+./gradlew clean build -PzenithRuntimeJar=/absolute/path/to/ZenithProxy.jar
+```
+
+The offline tests exercise the trapdoor raycast, the `UseItemOn` → `Punch` packet sequence used by Zenith 26.3, cleanup after a partial send, and registration and loading replies through Zenith's outgoing command handler. They use a local fixture and do not connect to a Minecraft server. Live trapdoor activation, anti-cheat acceptance, and the target server's `/msg` command tree and reply delivery are unverified.

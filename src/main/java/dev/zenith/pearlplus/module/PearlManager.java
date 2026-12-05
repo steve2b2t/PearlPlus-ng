@@ -10,7 +10,6 @@ import com.zenith.mc.block.BlockPos;
 import com.zenith.mc.item.ItemData;
 import com.zenith.mc.item.ItemRegistry;
 import com.zenith.module.api.Module;
-import com.zenith.util.ChatUtil;
 import dev.zenith.pearlplus.PearlPlusConfig;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.type.EntityType;
 import org.geysermc.mcprotocollib.protocol.data.game.inventory.MoveToHotbarAction;
@@ -374,46 +373,44 @@ public class PearlManager {
         if (pending == null) {
             return;
         }
-        GrimInteract.lookAt(pending.x(), pending.y(), pending.z());
-        if (pending.lookTicksRemaining() > 0) {
-            GrimInteract.debug("Looking at trapdoor [" + pending.x() + ", " + pending.y() + ", "
-                    + pending.z() + "], " + pending.lookTicksRemaining() + " ticks left");
-            pendingLookClick = new PendingLookClick(
-                    pending.x(), pending.y(), pending.z(),
-                    pending.lookTicksRemaining() - 1,
-                    pending.lookLockTicksRemaining(),
-                    pending.pearl(), pending.requesterName(), pending.ownerUuid(),
-                    pending.startPos(), pending.notifier());
-            return;
+        switch (GrimInteract.tickLookClick(pending.x(), pending.y(), pending.z(), pending.lookTicksRemaining())) {
+            case WAITING_FOR_LOOK -> {
+                GrimInteract.debug("Looking at trapdoor [" + pending.x() + ", " + pending.y() + ", "
+                        + pending.z() + "], " + pending.lookTicksRemaining() + " ticks left");
+                pendingLookClick = new PendingLookClick(
+                        pending.x(), pending.y(), pending.z(),
+                        pending.lookTicksRemaining() - 1, pending.lookLockTicksRemaining(),
+                        pending.pearl(), pending.requesterName(), pending.ownerUuid(),
+                        pending.startPos(), pending.notifier());
+            }
+            case RAY_MISS -> {
+                if (pending.lookLockTicksRemaining() <= 0) {
+                    failPendingLookClick(pending, "Not looking at the trapdoor, click aborted");
+                } else {
+                    pendingLookClick = new PendingLookClick(
+                            pending.x(), pending.y(), pending.z(),
+                            0, pending.lookLockTicksRemaining() - 1,
+                            pending.pearl(), pending.requesterName(), pending.ownerUuid(),
+                            pending.startPos(), pending.notifier());
+                }
+            }
+            case NO_TARGET -> failPendingLookClick(pending, "No interactable block at the trapdoor position, click aborted");
+            case DISCONNECTED -> failPendingLookClick(pending, "Bot disconnected before the trapdoor click");
+            case FAILED -> failPendingLookClick(pending, "Trapdoor interaction failed; the click will not be retried");
+            case SENT -> {
+                pendingLookClick = null;
+                new PearlManager(pending.notifier())
+                        .onPearlLoaded(pending.pearl(), pending.requesterName(), pending.ownerUuid(), pending.startPos());
+            }
         }
-        if (!GrimInteract.hasInteractableTarget(pending.x(), pending.y(), pending.z())) {
-            pendingLookClick = null;
-            pending.notifier().discordAndIngameNotification(Embed.builder()
-                    .title("Pearl Load Failed")
-                    .description("No interactable block at the trapdoor position, click aborted")
-                    .errorColor());
-            return;
-        }
-        if (GrimInteract.useItemOnIfLookingAt(pending.x(), pending.y(), pending.z())) {
-            pendingLookClick = null;
-            new PearlManager(pending.notifier())
-                    .onPearlLoaded(pending.pearl(), pending.requesterName(), pending.ownerUuid(), pending.startPos());
-            return;
-        }
-        if (pending.lookLockTicksRemaining() <= 0) {
-            pendingLookClick = null;
-            pending.notifier().discordAndIngameNotification(Embed.builder()
-                    .title("Pearl Load Failed")
-                    .description("Not looking at the trapdoor, click aborted")
-                    .errorColor());
-            return;
-        }
-        pendingLookClick = new PendingLookClick(
-                pending.x(), pending.y(), pending.z(),
-                0,
-                pending.lookLockTicksRemaining() - 1,
-                pending.pearl(), pending.requesterName(), pending.ownerUuid(),
-                pending.startPos(), pending.notifier());
+    }
+
+    private static void failPendingLookClick(PendingLookClick pending, String reason) {
+        pendingLookClick = null;
+        pending.notifier().discordAndIngameNotification(Embed.builder()
+                .title("Pearl Load Failed")
+                .description(reason)
+                .errorColor());
     }
 
     public static void tickPendingClaimReleases() {
@@ -770,7 +767,7 @@ public class PearlManager {
         }
         
         String message = "I'm all out of pearls, can you give me some?";
-        notifier.sendClientPacketAsync(ChatUtil.getWhisperChatPacket(playerName, message));
+        notifier.sendClientPacketAsync(PearlWhispers.packet(playerName, message));
         info("Sent out-of-pearls message to " + playerName);
     }
 
