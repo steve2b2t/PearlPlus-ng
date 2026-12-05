@@ -3,7 +3,6 @@ package dev.zenith.pearlplus.module;
 import com.github.rfresh2.EventConsumer;
 import com.zenith.event.chat.WhisperChatEvent;
 import com.zenith.module.api.Module;
-import com.zenith.util.ChatUtil;
 
 import java.util.List;
 import java.util.UUID;
@@ -52,7 +51,7 @@ public class AutoLoadModule extends Module {
             var playerEntry = PLUGIN_CONFIG.players.get(uuid);
             if (playerEntry != null && !playerEntry.pearls.isEmpty()) {
                 String list = pearlManager.pearlsList(uuid);
-                sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, list));
+                sendClientPacketAsync(PearlWhispers.packet(name, list));
             }
             return;
         }
@@ -64,16 +63,16 @@ public class AutoLoadModule extends Module {
                 return;
             }
             if (parts.length < 2) {
-                sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "Specify a pearl ID to set as default."));
+                sendClientPacketAsync(PearlWhispers.packet(name, "Specify a pearl ID to set as default."));
                 return;
             }
             String resolved = pearlManager.resolvePearlId(uuid, parts[1]);
             if (resolved == null) {
-                sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "Pearl not found."));
+                sendClientPacketAsync(PearlWhispers.packet(name, "Pearl not found."));
                 return;
             }
             pearlManager.setDefaultPearl(uuid, resolved);
-            sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "Default pearl set to " + resolved + "."));
+            sendClientPacketAsync(PearlWhispers.packet(name, "Default pearl set to " + resolved + "."));
             return;
         }
 
@@ -84,26 +83,26 @@ public class AutoLoadModule extends Module {
                 return;
             }
             if (parts.length < 3) {
-                sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "Usage: rename <oldId> <newId>"));
+                sendClientPacketAsync(PearlWhispers.packet(name, "Usage: rename <oldId> <newId>"));
                 return;
             }
             String oldPearlId = pearlManager.resolvePearlId(uuid, parts[1]);
             if (oldPearlId == null) {
-                sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "Pearl not found."));
+                sendClientPacketAsync(PearlWhispers.packet(name, "Pearl not found."));
                 return;
             }
             String newPearlId = parts[2];
             boolean exists = playerEntry.pearls.keySet().stream()
                     .anyMatch(id -> id.equalsIgnoreCase(newPearlId));
             if (exists) {
-                sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "A pearl with that id already exists."));
+                sendClientPacketAsync(PearlWhispers.packet(name, "A pearl with that id already exists."));
                 return;
             }
             boolean renamed = pearlManager.renamePearl(uuid, oldPearlId, newPearlId);
             if (renamed) {
-                sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "Renamed " + oldPearlId + " to " + newPearlId + "."));
+                sendClientPacketAsync(PearlWhispers.packet(name, "Renamed " + oldPearlId + " to " + newPearlId + "."));
             } else {
-                sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "Unable to rename pearl."));
+                sendClientPacketAsync(PearlWhispers.packet(name, "Unable to rename pearl."));
             }
             return;
         }
@@ -144,7 +143,7 @@ public class AutoLoadModule extends Module {
 
         if (requestedPearl == null || !playerEntry.pearls.containsKey(requestedPearl)) {
             info("Unauthorized load from " + name + " with arg: " + rawMessage);
-            sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "No authorized pearls found."));
+            sendClientPacketAsync(PearlWhispers.packet(name, "No authorized pearls found."));
             return;
         }
 
@@ -167,9 +166,9 @@ public class AutoLoadModule extends Module {
         }
 
         if (!pearlManager.isPearlPresent(pearl)) {
-            sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "No pearl detected. Attempting to load anyways."));
+            sendClientPacketAsync(PearlWhispers.packet(name, "No pearl detected. Attempting to load anyways."));
         }else{
-            sendClientPacketAsync(ChatUtil.getWhisperChatPacket(name, "Loading pearl " + requestedPearl + "... "+pearlFeedback));
+            sendClientPacketAsync(PearlWhispers.packet(name, "Loading pearl " + requestedPearl + "... "+pearlFeedback));
         }
 
         pearlManager.loadPearl(pearl, name, uuid);

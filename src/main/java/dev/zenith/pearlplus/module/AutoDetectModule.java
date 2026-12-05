@@ -6,7 +6,6 @@ import com.zenith.cache.data.entity.Entity;
 import com.zenith.discord.Embed;
 import com.zenith.event.client.ClientBotTick;
 import com.zenith.module.api.Module;
-import com.zenith.util.ChatUtil;
 import dev.zenith.pearlplus.PearlPlusConfig;
 import org.geysermc.mcprotocollib.protocol.data.game.PlayerListEntry;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.object.ProjectileData;
@@ -294,7 +293,7 @@ public class AutoDetectModule extends Module {
         String message = determineBotName()
                 .map(botName -> String.format("Pearl Registered. Load me with /w %s %s %s", botName, loadCommand, pearlId))
                 .orElse(String.format("Pearl Registered as %s.", pearlId));
-        sendClientPacketAsync(ChatUtil.getWhisperChatPacket(ownerName, message));
+        sendClientPacketAsync(PearlWhispers.packet(ownerName, message));
         info(String.format(
                 "Whispered registration instructions to %s for loader %s",
                 ownerName,
@@ -324,7 +323,7 @@ public class AutoDetectModule extends Module {
         }
 
         String message = String.format("Pearl spot already belongs to %s.", storedOwner.name());
-        sendClientPacketAsync(ChatUtil.getWhisperChatPacket(throwerName, message));
+        sendClientPacketAsync(PearlWhispers.packet(throwerName, message));
         info(String.format("Notified %s that loader column is owned by %s", throwerName, storedOwner.describe()));
     }
 
@@ -602,7 +601,7 @@ public class AutoDetectModule extends Module {
                 ? "A pearl was unregistered."
                 : "Pearl " + pearlId + " was unregistered.";
 
-        sendClientPacketAsync(ChatUtil.getWhisperChatPacket(target, message));
+        sendClientPacketAsync(PearlWhispers.packet(target, message));
         info(String.format("Whispered pearl removal notice to %s for %s", owner.describe(), pearlId == null ? "unknown pearl" : pearlId));
     }
 

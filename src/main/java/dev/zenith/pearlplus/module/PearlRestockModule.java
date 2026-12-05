@@ -147,27 +147,27 @@ public class PearlRestockModule extends Module {
         int x = PLUGIN_CONFIG.restock.x;
         int y = PLUGIN_CONFIG.restock.y;
         int z = PLUGIN_CONFIG.restock.z;
-        GrimInteract.lookAt(x, y, z);
-        if (lookTicksRemaining > 0) {
-            GrimInteract.debug("Looking at restock container [" + x + ", " + y + ", " + z
-                    + "], " + lookTicksRemaining + " ticks left");
-            lookTicksRemaining--;
-            return;
+        switch (GrimInteract.tickLookClick(x, y, z, lookTicksRemaining)) {
+            case WAITING_FOR_LOOK -> {
+                GrimInteract.debug("Looking at restock container [" + x + ", " + y + ", " + z
+                        + "], " + lookTicksRemaining + " ticks left");
+                lookTicksRemaining--;
+            }
+            case RAY_MISS -> {
+                if (lookLockTicksRemaining <= 0) {
+                    abort("Not looking at restock container, click aborted");
+                } else {
+                    lookLockTicksRemaining--;
+                }
+            }
+            case NO_TARGET -> abort("No interactable block at restock container, click aborted");
+            case DISCONNECTED -> abort("Bot disconnected before the restock container click");
+            case FAILED -> abort("Restock container interaction failed; the click will not be retried");
+            case SENT -> {
+                waitOpenUntilMs = System.currentTimeMillis() + CONTAINER_OPEN_TIMEOUT_MS;
+                state = State.WAITING_OPEN;
+            }
         }
-        if (!GrimInteract.hasInteractableTarget(x, y, z)) {
-            finish("Restock Failed", "No interactable block at restock container, click aborted", false);
-            return;
-        }
-        if (GrimInteract.useItemOnIfLookingAt(x, y, z)) {
-            waitOpenUntilMs = System.currentTimeMillis() + CONTAINER_OPEN_TIMEOUT_MS;
-            state = State.WAITING_OPEN;
-            return;
-        }
-        if (lookLockTicksRemaining <= 0) {
-            finish("Restock Failed", "Not looking at restock container, click aborted", false);
-            return;
-        }
-        lookLockTicksRemaining--;
     }
 
     private void tickWaitingOpen() {
